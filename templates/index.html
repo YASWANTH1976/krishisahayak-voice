@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KrishiSahayak — Voice-First Farmer Assistant Prototype</title>
+  <style>
+    :root {
+      --bg: #f4f7f2;
+      --surface: #ffffff;
+      --primary: #1b5e20;
+      --primary-dark: #103d14;
+      --accent: #ef6c00;
+      --text: #142117;
+      --muted: #4a5d4e;
+      --border: #cfe0d2;
+      --warn-bg: #fff3e0;
+      --warn-border: #ffb74d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 18px 16px 48px;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 18px 20px;
+      border-radius: 16px;
+      margin-bottom: 14px;
+    }
+    header h1 { margin: 0 0 4px; font-size: 1.55rem; }
+    header p { margin: 0; font-size: 0.96rem; opacity: 0.95; }
+    .key-banner {
+      background: #e8f5e9;
+      border: 1px solid var(--border);
+      color: var(--primary-dark);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+    }
+    .control-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 4px 14px rgba(20, 33, 23, 0.06);
+    }
+    .selectors-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .selector-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    select {
+      font-size: 0.98rem;
+      font-weight: 600;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 2px solid var(--primary);
+      background: #fff;
+      color: var(--text);
+    }
+    .mic-btn {
+      width: 100%;
+      max-width: 340px;
+      padding: 20px 20px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #fff;
+      background: var(--primary);
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+      box-shadow: 0 6px 18px rgba(27, 94, 32, 0.28);
+    }
+    .mic-btn:hover { background: var(--primary-dark); }
+    .mic-btn.listening { background: #c62828; transform: scale(1.02); }
+    .wave-bar {
+      margin: 14px auto 6px;
+      height: 10px;
+      width: 70%;
+      border-radius: 999px;
+      background: #e0ebe2;
+      overflow: hidden;
+    }
+    .wave-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+    .wave-fill.active { width: 100%; animation: pulse 1s infinite alternate; }
+    @keyframes pulse { from { opacity: 0.45; } to { opacity: 1; } }
+    .status-text {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .quick-samples {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+      text-align: left;
+    }
+    .quick-samples-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      background: #eef5ef;
+      border: 1px solid var(--border);
+      color: var(--primary-dark);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.noise-chip {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: #8d4000;
+    }
+    .manual-fallback { display: flex; gap: 8px; margin-top: 12px; }
+    .manual-fallback input {
+      flex: 1;
+      padding: 10px 12px;
+      font-size: 1rem;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+    }
+    .manual-fallback button {
+      padding: 10px 16px;
+      font-size: 1rem;
+      font-weight: 700;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-top: 16px;
+    }
+    .card.alert { background: var(--warn-bg); border-color: var(--warn-border); }
+    .card h2 { margin: 0 0 8px; font-size: 1.15rem; color: var(--primary-dark); }
+    .transcript-box {
+      background: #f1f6f2;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .reply-box { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+    .replay-btn {
+      margin-top: 10px;
+      padding: 8px 14px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .market-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #e6efe8;
+      font-size: 1rem;
+    }
+    .market-row:last-child { border-bottom: none; }
+    .badge {
+      background: #e8f5e9;
+      color: var(--primary-dark);
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+    }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #e6efe8;
+      font-size: 0.93rem;
+    }
+    .history-item:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>KrishiSahayak (Prototype)</h1>
+      <p>Pan-India Voice-First Mandi Prices &amp; Crop Care (AP, Telangana, Tamil Nadu, Maharashtra, UP)</p>
+    </header>
+
+    <div class="key-banner">
+      <strong>Mode:</strong> {{ key_status.message }}
+    </div>
+
+    <section class="control-card">
+      <div class="selectors-row">
+        <div class="selector-group">
+          <label for="langSelect"><strong>Language:</strong></label>
+          <select id="langSelect">
+            <option value="te-IN">తెలుగు (Telugu)</option>
+            <option value="hi-IN">हिन्दी (Hindi)</option>
+            <option value="ta-IN">தமிழ் (Tamil)</option>
+            <option value="en-IN">English / Mixed</option>
+          </select>
+        </div>
+        <div class="selector-group">
+          <label for="stateSelect"><strong>State:</strong></label>
+          <select id="stateSelect">
+            {% for st in states %}
+            <option value="{{ st }}">{{ st }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <button id="micBtn" class="mic-btn" type="button">Tap and Speak</button>
+
+      <div class="wave-bar"><div id="waveFill" class="wave-fill"></div></div>
+      <div id="statusText" class="status-text">Ready. Tap the button and ask your farming question.</div>
+
+      <div class="quick-samples">
+        <div class="quick-samples-title">One-Tap Multi-State Demo Queries:</div>
+        <div class="chip-group">
+          <button class="chip" type="button" onclick="runDemoQuery('Guntur lo cotton mandi price entha?', 'te-IN', 'Andhra Pradesh', false)">AP: Cotton Price (TE/EN)</button>
+          <button class="chip" type="button" onclick="runDemoQuery('Maharashtra onion mandi bhav kya hai?', 'hi-IN', 'Maharashtra', false)">MH: Onion Price (HI)</button>
+          <button class="chip" type="button" onclick="runDemoQuery('Thakkali leaf pest control enna pannalam?', 'ta-IN', 'Tamil Nadu', false)">TN: Tomato Pest Care (TA)</button>
+          <button class="chip" type="button" onclick="runDemoQuery('Uttar Pradesh wheat rate aur urea advice', 'hi-IN', 'Uttar Pradesh', false)">UP: Wheat &amp; Urea (HI)</button>
+          <button class="chip noise-chip" type="button" onclick="runDemoQuery('[noise] tractor wind...', 'te-IN', 'All India', true)">Test Field Noise</button>
+          <button class="chip noise-chip" type="button" onclick="runDemoQuery('Cricket score kya hai?', 'hi-IN', 'All India', false)">Test Off-Topic</button>
+        </div>
+
+        <div class="manual-fallback">
+          <input id="fallbackInput" type="text" placeholder="Browser mic blocked? Type spoken phrase here..." />
+          <button type="button" onclick="submitManual()">Ask</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="responseSection" class="card" style="display:none;">
+      <h2>Voice Assistant Response</h2>
+      <div class="transcript-box">Heard: <span id="heardText"></span></div>
+      <div id="spokenReply" class="reply-box"></div>
+      <button id="replayBtn" class="replay-btn" type="button">Listen Again</button>
+    </section>
+
+    <section id="mandiSection" class="card">
+      <h2>Mandi Prices — Prototype Snapshot (<span id="mandiCropTitle">All India Reference</span>)</h2>
+      <div id="mandiMeta" style="font-size:0.85rem; color:#4a5d4e; margin-bottom:10px;">
+        Source: Built-in Prototype Reference Snapshot (no API key required)
+      </div>
+      <div id="mandiList">
+        {% for item in default_markets %}
+        <div class="market-row">
+          <div><strong>{{ item.crop }}</strong> — {{ item.mandi }}</div>
+          <div><strong>{{ item.price }}</strong> <span class="badge">{{ item.trend }}</span></div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="careSection" class="card">
+      <h2 id="careTitle">Crop Care Advisory</h2>
+      <p id="careSummary" style="margin:0; font-size:1.05rem;">
+        Ask about urea dosage, leaf curl, or pest control in your language to hear step-by-step guidance.
+      </p>
+    </section>
+
+    <section id="historySection" class="card" style="display:none;">
+      <h2>Recent Voice Queries</h2>
+      <div id="historyList"></div>
+    </section>
+  </div>
+
+  <script>
+    const micBtn = document.getElementById("micBtn");
+    const waveFill = document.getElementById("waveFill");
+    const statusText = document.getElementById("statusText");
+    const langSelect = document.getElementById("langSelect");
+    const stateSelect = document.getElementById("stateSelect");
+    const responseSection = document.getElementById("responseSection");
+    const heardText = document.getElementById("heardText");
+    const spokenReply = document.getElementById("spokenReply");
+    const replayBtn = document.getElementById("replayBtn");
+
+    let lastReplyText = "";
+    let lastReplyLang = "te-IN";
+    let currentAudio = null;
+    let activeRecognition = null;
+    let gotFinalResult = false;
+    const recentHistory = [];
+
+    function browserFallbackSpeak(text, lang) {
+      if (!("speechSynthesis" in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang || "en-IN";
+      utter.rate = 0.95;
+      window.speechSynthesis.speak(utter);
+    }
+
+    async function speakOut(text, lang) {
+      lastReplyText = text;
+      lastReplyLang = lang || langSelect.value;
+      if (!text) return;
+
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio = null;
+      }
+
+      try {
+        const res = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, lang: lastReplyLang })
+        });
+        if (!res.ok) throw new Error("TTS unavailable");
+        const blob = await res.blob();
+        const audioUrl = URL.createObjectURL(blob);
+        currentAudio = new Audio(audioUrl);
+        currentAudio.onended = () => URL.revokeObjectURL(audioUrl);
+        await currentAudio.play();
+      } catch (err) {
+        browserFallbackSpeak(text, lastReplyLang);
+      }
+    }
+
+    replayBtn.addEventListener("click", () => {
+      if (lastReplyText) speakOut(lastReplyText, lastReplyLang);
+    });
+
+    function addToHistory(queryText, replyText, replyLang) {
+      recentHistory.unshift({ query: queryText, reply: replyText, lang: replyLang });
+      if (recentHistory.length > 3) recentHistory.pop();
+      const historySection = document.getElementById("historySection");
+      const historyList = document.getElementById("historyList");
+      historySection.style.display = "block";
+      historyList.innerHTML = recentHistory.map((item, idx) => `
+        <div class="history-item">
+          <span><strong>${item.query}</strong></span>
+          <button class="chip" type="button" onclick="speakOut(recentHistory[${idx}].reply, recentHistory[${idx}].lang)">Replay</button>
+        </div>
+      `).join("");
+    }
+
+    async function sendQuery(transcript, lang, state, simulatedNoise = false) {
+      statusText.textContent = "Processing your request...";
+      waveFill.classList.add("active");
+
+      try {
+        const res = await fetch("/api/voice-query", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ transcript, lang, state, simulated_noise: simulatedNoise })
+        });
+        const data = await res.json();
+
+        responseSection.style.display = "block";
+        heardText.textContent = data.recognized_text;
+        spokenReply.textContent = data.spoken_reply;
+
+        if (data.status === "retry_noise" || data.status === "out_of_scope") {
+          responseSection.classList.add("alert");
+        } else {
+          responseSection.classList.remove("alert");
+          addToHistory(data.recognized_text, data.spoken_reply, data.reply_lang || lang);
+        }
+
+        if (data.mandi_card) {
+          document.getElementById("mandiCropTitle").textContent =
+            `${data.mandi_card.crop} · ${data.mandi_card.msp_note}`;
+          document.getElementById("mandiMeta").textContent =
+            `State: ${data.mandi_card.state} · Source: ${data.mandi_card.source} · Updated: ${data.mandi_card.updated_at}`;
+          const mandiList = document.getElementById("mandiList");
+          mandiList.innerHTML = data.mandi_card.markets.map(m => `
+            <div class="market-row">
+              <div><strong>${m.mandi}</strong></div>
+              <div><strong>${m.modal_price}</strong> <span class="badge">${m.trend}</span></div>
+            </div>
+          `).join("");
+        }
+
+        if (data.care_card) {
+          document.getElementById("careTitle").textContent = data.care_card.title;
+          document.getElementById("careSummary").textContent = data.care_card.summary;
+        }
+
+        statusText.textContent = "Ready. Tap the button or use a sample chip.";
+        speakOut(data.spoken_reply, data.reply_lang || lang);
+      } catch (err) {
+        statusText.textContent = "Could not reach backend. Check that the server is running.";
+      } finally {
+        waveFill.classList.remove("active");
+      }
+    }
+
+    function runDemoQuery(text, lang, state, simulatedNoise) {
+      langSelect.value = lang;
+      stateSelect.value = state;
+      sendQuery(text, lang, state, simulatedNoise);
+    }
+
+    function submitManual() {
+      const val = document.getElementById("fallbackInput").value.trim();
+      if (!val) return;
+      sendQuery(val, langSelect.value, stateSelect.value, false);
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    micBtn.addEventListener("click", () => {
+      const selectedLang = langSelect.value;
+      const selectedState = stateSelect.value;
+      const langLabel = langSelect.options[langSelect.selectedIndex].text;
+
+      if (!SpeechRecognition) {
+        statusText.textContent = "SpeechRecognition not supported in this browser. Type below or click a demo chip.";
+        return;
+      }
+
+      if (activeRecognition) {
+        try { activeRecognition.stop(); } catch (e) {}
+      }
+
+      gotFinalResult = false;
+      const recognition = new SpeechRecognition();
+      activeRecognition = recognition;
+      recognition.lang = selectedLang;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      micBtn.classList.add("listening");
+      micBtn.textContent = "Listening... Speak Now";
+      waveFill.classList.add("active");
+      statusText.textContent = "Listening in " + langLabel + "... Speak clearly now.";
+
+      recognition.onresult = (event) => {
+        gotFinalResult = true;
+        const spoken = event.results[0][0].transcript;
+        sendQuery(spoken, selectedLang, selectedState, false);
+      };
+
+      recognition.onerror = (event) => {
+        if (gotFinalResult) return;
+
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          statusText.textContent = "Mic permission blocked. Open http://localhost:5000 and allow Microphone.";
+          return;
+        }
+        if (event.error === "network") {
+          statusText.textContent = "Browser speech service unavailable. Use Chrome/Edge on http://localhost:5000 or the text box below.";
+          return;
+        }
+        if (event.error === "no-speech" || event.error === "audio-capture") {
+          sendQuery("", selectedLang, selectedState, true);
+          return;
+        }
+
+        statusText.textContent = "Mic error (" + event.error + "). Try again or use the text box below.";
+      };
+
+      recognition.onend = () => {
+        micBtn.classList.remove("listening");
+        micBtn.textContent = "Tap and Speak";
+        waveFill.classList.remove("active");
+        activeRecognition = null;
+      };
+
+      try {
+        recognition.start();
+      } catch (e) {
+        micBtn.classList.remove("listening");
+        micBtn.textContent = "Tap and Speak";
+        waveFill.classList.remove("active");
+        statusText.textContent = "Could not start microphone. Type your question in the box below.";
+      }
+    });
+  </script>
+</body>
+</html>
